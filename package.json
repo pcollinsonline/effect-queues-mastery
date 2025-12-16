@@ -1,0 +1,41 @@
+{
+  "name": "effect-queues-mastery",
+  "version": "1.0.0",
+  "description": "A comprehensive tutorial project for mastering Queues in Effect-TS",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:lesson01": "vitest run --config vitest.config.ts src/lessons/01-introduction",
+    "test:lesson02": "vitest run --config vitest.config.ts src/lessons/02-creating-queues",
+    "test:lesson03": "vitest run --config vitest.config.ts src/lessons/03-adding-items",
+    "test:lesson04": "vitest run --config vitest.config.ts src/lessons/04-consuming-items",
+    "test:lesson05": "vitest run --config vitest.config.ts src/lessons/05-shutting-down",
+    "test:lesson06": "vitest run --config vitest.config.ts src/lessons/06-enqueue-dequeue",
+    "test:lesson07": "vitest run --config vitest.config.ts src/lessons/07-concurrent-patterns",
+    "test:challenges": "vitest run --config vitest.config.ts src/challenges",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "effect",
+    "effect-ts",
+    "queue",
+    "tutorial",
+    "typescript",
+    "functional-programming",
+    "concurrency"
+  ],
+  "author": "Patrick Collins",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  },
+  "dependencies": {
+    "effect": "^3.12.0"
+  }
+}
