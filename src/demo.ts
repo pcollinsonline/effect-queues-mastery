@@ -11,6 +11,10 @@ export class BackgroundWork extends Effect.Service<BackgroundWork>()(
             // Create a bounded queue - will apply back-pressure at 3 items
             const queue = yield* Queue.bounded<string>(3);
 
+            // Think of FiberSet as a "fiber registry" with two ways to register:
+            //   - run: "Here's some work - please start it and register the resulting fiber"
+            //   - add: "Here's a fiber I already started - please register it"
+            // we'll use the former for our producers and consumers
             // Separate FiberSets for producers and consumers
             // (precise types, independent control)
 
@@ -24,6 +28,11 @@ export class BackgroundWork extends Effect.Service<BackgroundWork>()(
             // use `FiberSet.join` instead to propagate errors during shutdown.
 
             // Start the consumer loop as a background fiber
+            // FiberSet.run takes an Effect and:
+            // - forks it into a new fiber
+            // - adds that fiber in the FiberSet
+            // - (when the fiber completes, removes it from the FiberSet)
+            // - returns the fiber
             yield* FiberSet.run(consumerFibers, processQueue(queue));
 
             // Cleanup on scope close (e.g., SIGTERM)
@@ -62,6 +71,11 @@ export class BackgroundWork extends Effect.Service<BackgroundWork>()(
             );
 
             const fireAndForget = (item: string) =>
+                // FiberSet.run takes an Effect and:
+                // - forks it into a new fiber
+                // - adds that fiber in the FiberSet
+                // - (when the fiber completes, removes it from the FiberSet)
+                // - returns the fiber
                 FiberSet.run(
                     producerFibers,
                     Queue.offer(queue, item).pipe(
