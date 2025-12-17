@@ -61,8 +61,22 @@ export class BackgroundWork extends Effect.Service<BackgroundWork>()(
                 })
             );
 
-            // Return the public interface
-            return { queue, producerFibers, consumerFibers };
+            const fireAndForget = (item: string) =>
+                FiberSet.run(
+                    producerFibers,
+                    Queue.offer(queue, item).pipe(
+                        Effect.timeoutFail({
+                            duration: "10 millis",
+                            onTimeout: () => new Error(`Offer timed out - queue full`)
+                        }),
+                        Effect.catchAll((error) => Console.warn(error.message))
+                    )
+                )
+
+            // Return the public interface - fully encapsulated
+            return {
+                fireAndForget
+            };
         }),
     }
 ) {}
@@ -82,7 +96,7 @@ const processItem = (item: string): Effect.Effect<void, Error> =>
         }
     });
 
-const processQueue = (queue: Queue.Queue<string>): Effect.Effect<void> =>
+const processQueue = (queue: Queue.Dequeue<string>): Effect.Effect<void> =>
     Effect.forever(
         Effect.gen(function* () {
             const item = yield* Queue.take(queue);
@@ -105,22 +119,9 @@ const processQueue = (queue: Queue.Queue<string>): Effect.Effect<void> =>
 
 const handleRequest = (requestId: string) =>
     Effect.gen(function* () {
-        const { queue, producerFibers } = yield* BackgroundWork;
+        const { fireAndForget } = yield* BackgroundWork;
 
-        // Fire-and-forget: fork into the producer FiberSet
-        // - Fiber is tied to FiberSet's scope (application level), NOT request scope
-        // - Request handler returns immediately
-        // - If queue is full, the forked fiber waits up to 1 second then times out
-        // - On app shutdown, producerFibers are joined first to ensure all offers complete
-        const offerWithTimeout = Queue.offer(queue, `Request ${requestId}`).pipe(
-            Effect.timeoutFail({
-                duration: "10 millis",
-                onTimeout: () => new Error(`Offer timed out for ${requestId} - queue full`)
-            }),
-            Effect.catchAll((error) => Console.warn(error.message))
-        );
-
-        yield* FiberSet.run(producerFibers, offerWithTimeout);
+        yield* fireAndForget(`Request ${requestId}`);
 
         return { status: "accepted", requestId };
     });
