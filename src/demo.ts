@@ -45,13 +45,13 @@ export class BackgroundWork extends Effect.Service<BackgroundWork>()(
                     yield* Console.log("Waiting for pending offers to complete...");
                     yield* FiberSet.awaitEmpty(producerFibers);
 
-                    // 2. Wait for queue to drain
-                    //    (consumer processes remaining items)
+                    // 2. Wait for all items to be taken from the queue
+                    //    (note: the consumer may still be processing the last item)
                     yield* Effect.repeat(
                         Effect.gen(function* () {
                             const size = yield* Queue.size(queue);
                             yield* Effect.when(
-                                Console.log(`Waiting for ${size} item(s) to be processed...`),
+                                Console.log(`Waiting for ${size} item(s) to be taken...`),
                                 () => size > 0
                             );
                             return size === 0;
@@ -60,10 +60,11 @@ export class BackgroundWork extends Effect.Service<BackgroundWork>()(
                     );
 
                     // 3. Shut down the queue
-                    //    (Queue.take in consumer will be interrupted)
+                    //    (signals no more items; next Queue.take will be interrupted)
                     yield* Queue.shutdown(queue);
 
-                    // 4. Wait for consumer fiber to exit cleanly
+                    // 4. Wait for consumer to finish processing current item and exit
+                    //    (shutdown does NOT interrupt in-progress work, only blocked takes)
                     yield* FiberSet.awaitEmpty(consumerFibers);
 
                     yield* Console.log("BackgroundWork shutdown complete");
